@@ -11,7 +11,8 @@ PWA para organizar a pelada de fim de semana: sorteio de times, cronômetro e pl
 - Mantém várias peladas separadas, cada uma com seus jogadores e regras.
 - Cadastra jogadores um a um ou colando uma lista de nomes.
 - Marca quem veio hoje e sorteia os times com nomes ou só pelas cores.
-- Permite configurar número de times, jogadores por time, tempo, limite de gols, vitórias seguidas e regra de empate.
+- Calcula automaticamente quantos times são necessários a partir das pessoas presentes e dos jogadores por time; se não fechar, o último time fica com menos jogadores.
+- Permite configurar tempo, limite de gols, vitórias seguidas e regra de empate.
 - Controla a partida com cronômetro, placar, desfazer gol, fila e próxima partida.
 - Mostra classificação, resumo do jogo para compartilhar e histórico das peladas encerradas.
 - Faz backup dos dados em arquivo e carrega esse backup depois.

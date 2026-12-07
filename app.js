@@ -34,7 +34,7 @@ const PALETTE = [
 const paletteById = (id) => PALETTE.find((c) => c.id === id) || PALETTE[0];
 
 const LIMITS = {
-  teams: [2, 6],
+  teams: [2, PALETTE.length],
   perTeam: [3, 11],
   headcount: [4, 66],
   minutes: [0, 60],
@@ -297,26 +297,23 @@ function presentIds() {
 function setupInfo() {
   const c = S.config;
   const headcount = c.mode === 'names' ? presentIds().length : c.headcount;
-  const slots = Math.min(headcount, c.teams * c.perTeam);
+  const quotas = LiveDraw.autoQuotas(headcount, c.perTeam);
+  const teams = quotas.length;
+  const slots = quotas.reduce((sum, q) => sum + q, 0);
   const blocking = [];
   const warnings = [];
-  if (headcount < c.teams) {
-    blocking.push(
-      c.mode === 'names'
-        ? `Marque ao menos ${c.teams} jogadores presentes.`
-        : `Informe ao menos ${c.teams} pessoas.`,
-    );
+  if (headcount < 2) {
+    blocking.push(c.mode === 'names' ? 'Marque ao menos 2 jogadores presentes.' : 'Informe ao menos 2 pessoas.');
   }
-  if (headcount > slots) {
-    const out = headcount - slots;
-    warnings.push(
-      `Com ${c.teams} times de até ${c.perTeam}, ${out} ${out === 1 ? 'pessoa fica' : 'pessoas ficam'} sem time. Aumente o tamanho do time se quiser incluir todos.`,
+  if (teams > PALETTE.length) {
+    blocking.push(
+      `Com ${headcount} pessoas e ${c.perTeam} por time seriam ${teams} times, mas o app tem ${PALETTE.length} cores. Aumente os jogadores por time.`,
     );
   }
   if (c.minutes === 0 && c.goals === 0) {
     warnings.push('Sem limite de tempo nem de gols: a partida só termina quando alguém encerrar.');
   }
-  return { headcount, slots, blocking, warnings };
+  return { headcount, teams, quotas, slots, blocking, warnings };
 }
 
 function startRun() {
@@ -326,11 +323,11 @@ function startRun() {
   const c = S.config;
   const ids = c.mode === 'names' ? presentIds() : [];
   const roster = S.players.filter((p) => ids.includes(p.id)).map((p) => ({ id: p.id, name: p.name, aliases: [...p.aliases] }));
-  const quotas = LiveDraw.evenQuotas(info.headcount, c.teams, c.perTeam);
+  const quotas = info.quotas;
   S.run = {
     mode: c.mode,
-    teamCount: c.teams,
-    colors: c.colors.slice(0, c.teams),
+    teamCount: info.teams,
+    colors: c.colors.slice(0, info.teams),
     headcount: info.headcount,
     roster,
     sound: c.sound,
@@ -338,7 +335,7 @@ function startRun() {
     phase: 'draw',
     matchNo: 0,
     draw: new LiveDraw(quotas),
-    session: new Session(c.teams, new SessionRules(MatchRules.of(c.minutes, c.goals), c.streak, c.draw)),
+    session: new Session(info.teams, new SessionRules(MatchRules.of(c.minutes, c.goals), c.streak, c.draw)),
     match: null,
   };
   ui.screen = 'run';
@@ -430,11 +427,11 @@ function stepper(label, hint, field, fmt = (v) => v) {
 function viewSetup() {
   const c = S.config;
   const info = setupInfo();
-  const colorRows = Array.from({ length: c.teams }, (_, i) => {
+  const colorRows = Array.from({ length: Math.min(info.teams, PALETTE.length) }, (_, i) => {
     const cur = paletteById(c.colors[i]);
     const opts = PALETTE.map((p) => `<option value="${p.id}" ${p.id === cur.id ? 'selected' : ''}>${p.name}</option>`).join('');
     return `<div class="field">
-      <div class="lbl">Time ${i + 1}<small>${i < 2 ? 'começa jogando' : 'espera na fila'}</small></div>
+      <div class="lbl">Time ${i + 1}<small>${info.quotas[i]} ${info.quotas[i] === 1 ? 'jogador' : 'jogadores'} · ${i < 2 ? 'começa jogando' : 'espera na fila'}</small></div>
       <span class="swatch" style="background:${cur.hex}"></span>
       <select data-teamcolor="${i}" aria-label="Cor do time ${i + 1}">${opts}</select>
     </div>`;
@@ -476,8 +473,8 @@ function viewSetup() {
     ${who}
     <div class="card">
       <h3>Times</h3>
-      ${stepper('Número de times', '', 'teams')}
       ${stepper('Jogadores por time', 'inclui o goleiro', 'perTeam')}
+      ${info.headcount >= 2 ? `<p class="fine">${info.headcount} pessoas em ${info.teams} times: ${info.quotas.join(' + ')}.</p>` : ''}
       ${colorRows}
     </div>
     <div class="card">
@@ -497,7 +494,7 @@ function viewSetup() {
       </div>
     </div>
     ${issues}
-    <button class="btn primary big" data-act="start" ${info.blocking.length ? 'disabled' : ''}>Ir para o sorteio<small>${info.slots} vagas em ${c.teams} times</small></button>
+    <button class="btn primary big" data-act="start" ${info.blocking.length ? 'disabled' : ''}>Ir para o sorteio<small>${info.slots} vagas em ${info.teams} times</small></button>
   </section>`;
 }
 

@@ -1,5 +1,5 @@
 /* Guarda os arquivos do app para abrir sem internet. Estratégia: responde do cache e atualiza em segundo plano. */
-const CACHE = 'pelada-v13';
+const CACHE = 'pelada-v14';
 const ASSETS = [
   './',
   './index.html',

@@ -441,6 +441,22 @@ export class LiveDraw {
   }
 
   /**
+   * Quantas vagas cada time terá quando o número de times é automático.
+   * Cria os times completos necessários e, se sobrar gente, um último time com
+   * menos jogadores. Com gente para um time só, divide em dois para haver partida.
+   */
+  static autoQuotas(players, perTeam) {
+    if (!(players >= 0)) throw new RangeError('número de jogadores negativo');
+    if (!(perTeam >= 1)) throw new RangeError('jogadores por time deve ser ao menos 1');
+    const full = Math.floor(players / perTeam);
+    const rest = players % perTeam;
+    const quotas = new Array(full).fill(perTeam);
+    if (rest > 0) quotas.push(rest);
+    if (quotas.length < 2) return [Math.ceil(players / 2), Math.floor(players / 2)];
+    return quotas;
+  }
+
+  /**
    * Revela a próxima vaga. Sem `playerId` (modo cor) não guarda quem é a pessoa.
    * Devolve -1 se as vagas acabaram. Uma pessoa sorteia uma vez só.
    */
